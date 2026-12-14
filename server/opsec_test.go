@@ -70,6 +70,8 @@ func TestOpSecPublicResolverCount(t *testing.T) {
 		{"10.0.0.1,127.0.0.53,192.168.1.1", 0},
 		{"udp:[2001:4860:4860::8888]:53,10.0.0.1", 1},
 		{"resolver.internal", 0},
+		{"100.100.100.100", 0},
+		{"100.128.0.1", 1},
 	} {
 		if got := publicResolverCount(tc.raw); got != tc.want {
 			t.Errorf("publicResolverCount(%q) = %d, want %d", tc.raw, got, tc.want)

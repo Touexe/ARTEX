@@ -69,6 +69,14 @@ func (s *Server) addOpSecActiveEgress(ctx context.Context, r *OpSecReport) strin
 		return ""
 	}
 	expected := strings.TrimSpace(os.Getenv("ARTEX_EXPECTED_EGRESS_IP"))
+	// A direct probe dials IPv4 only, but a proxy picks the family itself. An
+	// IPv6 answer cannot be compared with an IPv4-only expectation.
+	if isIPv6(observed) && expected != "" && !listHasIPv6(expected) {
+		r.add("vpn_egress", "VPN / egress IP", opsecUnknown,
+			fmt.Sprintf("The echo URL saw the IPv6 address %s through the %s path, so the IPv4 exit was not measured.", observed, route),
+			"Set ARTEX_OPSEC_ECHO_URL to an IPv4-only echo host.")
+		return ""
+	}
 	if expected == "" {
 		status := opsecNote
 		detail := fmt.Sprintf("Observed egress IP %s through the %s path. No ARTEX_EXPECTED_EGRESS_IP is configured, so a VPN/proxy match cannot be verified.", observed, route)
@@ -133,8 +141,12 @@ func (s *Server) addOpSecActiveIPBan(ctx context.Context, r *OpSecReport, observ
 			unknown = append(unknown, zone)
 			continue
 		}
-		if len(addrs) > 0 {
+		hit, answered := dnsblAnswer(addrs)
+		switch {
+		case hit:
 			listed = append(listed, zone)
+		case !answered:
+			unknown = append(unknown, zone)
 		}
 	}
 	sort.Strings(listed)
@@ -168,8 +180,8 @@ func (s *Server) addOpSecActiveDNS(ctx context.Context, r *OpSecReport) {
 			"Check resolver connectivity and the probe name, then retry.")
 		return
 	}
-	observed := strings.Trim(strings.TrimSpace(txt[0]), `"`)
-	if net.ParseIP(observed) == nil {
+	observed := firstTXTIP(txt)
+	if observed == "" {
 		r.add("dns_leak", "DNS leak", opsecUnknown,
 			fmt.Sprintf("The DNS probe %q returned a non-IP TXT value.", probe), "")
 		return
@@ -210,11 +222,16 @@ func (s *Server) addOpSecActiveIPv6(ctx context.Context, r *OpSecReport) {
 			"Set ARTEX_OPSEC_IPV6_ECHO_URL to an IPv6-capable echo URL to measure the v6 path, or disable IPv6 on the host/task network.")
 		return
 	}
-	client, route := s.opsecEchoClient()
-	observed, err := fetchEchoIP(ctx, client, echo)
+	// The leak is traffic that goes around the proxy, so this probe never uses it.
+	observed, err := fetchEchoIP(ctx, opsecDirectClient("tcp6"), echo)
 	if err != nil {
+		if len(addrs) == 0 {
+			r.add("ipv6_leak", "IPv6 leak", opsecOK,
+				"No global IPv6 address is assigned to the host interfaces, and the direct IPv6 probe did not connect.", "")
+			return
+		}
 		r.add("ipv6_leak", "IPv6 leak", opsecUnknown,
-			"The IPv6 echo URL could not be read through the "+route+" path: "+err.Error(), "")
+			"The IPv6 echo URL could not be read over a direct IPv6 connection: "+err.Error(), "")
 		return
 	}
 	ip := net.ParseIP(observed)
@@ -225,9 +242,14 @@ func (s *Server) addOpSecActiveIPv6(ctx context.Context, r *OpSecReport) {
 	}
 	expected := strings.TrimSpace(os.Getenv("ARTEX_EXPECTED_EGRESS_IPV6"))
 	if expected == "" {
-		r.add("ipv6_leak", "IPv6 leak", opsecNote,
-			fmt.Sprintf("Observed IPv6 egress %s through the %s path. No ARTEX_EXPECTED_EGRESS_IPV6 is configured.", observed, route),
-			"Set ARTEX_EXPECTED_EGRESS_IPV6 to verify the VPN/proxy v6 exit.")
+		status := opsecNote
+		detail := fmt.Sprintf("The host reaches the internet directly over IPv6 as %s. No ARTEX_EXPECTED_EGRESS_IPV6 is configured.", observed)
+		if s.opsecGlobalProxy() != nil {
+			status = opsecWarn
+			detail += " A global proxy is configured, and clients that ignore it can leave by this address."
+		}
+		r.add("ipv6_leak", "IPv6 leak", status, detail,
+			"Set ARTEX_EXPECTED_EGRESS_IPV6 to verify the VPN v6 exit, or disable IPv6 for target traffic.")
 		return
 	}
 	if ipMatchesList(observed, expected) {
@@ -240,29 +262,45 @@ func (s *Server) addOpSecActiveIPv6(ctx context.Context, r *OpSecReport) {
 		"Route IPv6 through the VPN/proxy or disable IPv6 for target traffic.")
 }
 
+// opsecGlobalProxy is the configured global proxy, or nil when there is none.
+func (s *Server) opsecGlobalProxy() *url.URL {
+	if s.m == nil {
+		return nil
+	}
+	u, err := url.Parse(strings.TrimSpace(s.m.GlobalProxy()))
+	if err != nil || u.Host == "" {
+		return nil
+	}
+	return u
+}
+
 // opsecEchoClient mirrors the panel's normal target egress path: the global
-// proxy when configured, otherwise a direct connection with the environment
-// proxy disabled so an ambient HTTP_PROXY cannot silently redirect the probe.
+// proxy when configured, otherwise a direct IPv4 connection.
 func (s *Server) opsecEchoClient() (*http.Client, string) {
-	tr := &http.Transport{
-		Proxy:               nil,
-		DisableKeepAlives:   true,
-		TLSHandshakeTimeout: 10 * time.Second,
+	if u := s.opsecGlobalProxy(); u != nil {
+		client := opsecDirectClient("tcp")
+		client.Transport.(*http.Transport).Proxy = http.ProxyURL(u)
+		return client, "global proxy"
 	}
-	route := "direct"
-	if s.m != nil {
-		if raw := strings.TrimSpace(s.m.GlobalProxy()); raw != "" {
-			if u, err := url.Parse(raw); err == nil && u.Host != "" {
-				tr.Proxy = http.ProxyURL(u)
-				route = "global proxy"
-			}
-		}
-	}
+	return opsecDirectClient("tcp4"), "direct"
+}
+
+// opsecDirectClient connects over one network ("tcp", "tcp4" or "tcp6") with no
+// proxy, so an ambient HTTP_PROXY cannot silently redirect the probe.
+func opsecDirectClient(network string) *http.Client {
+	dialer := &net.Dialer{Timeout: 10 * time.Second}
 	return &http.Client{
-		Transport:     tr,
+		Transport: &http.Transport{
+			Proxy: nil,
+			DialContext: func(ctx context.Context, _, addr string) (net.Conn, error) {
+				return dialer.DialContext(ctx, network, addr)
+			},
+			DisableKeepAlives:   true,
+			TLSHandshakeTimeout: 10 * time.Second,
+		},
 		Timeout:       12 * time.Second,
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
-	}, route
+	}
 }
 
 func fetchEchoIP(ctx context.Context, client *http.Client, rawURL string) (string, error) {
@@ -270,6 +308,7 @@ func fetchEchoIP(ctx context.Context, client *http.Client, rawURL string) (strin
 	if err != nil {
 		return "", errors.New("invalid echo URL")
 	}
+	req.Header.Set("User-Agent", proxyCheckUserAgent())
 	resp, err := client.Do(req)
 	if err != nil {
 		return "", errors.New("request failed")
@@ -295,6 +334,48 @@ func fetchEchoIP(ctx context.Context, client *http.Client, rawURL string) (strin
 		}
 	}
 	return "", errors.New("response is not an IP address")
+}
+
+// dnsblAnswer reads a DNSBL reply. A listing is an address in 127.0.0.0/8.
+// 127.255.255.0/24 is how zones such as Spamhaus report a refused query (public
+// resolver, rate limit, mistyped zone), and anything outside 127/8 is a resolver
+// rewriting the answer; neither says anything about the address.
+func dnsblAnswer(addrs []string) (listed, answered bool) {
+	for _, a := range addrs {
+		ip := net.ParseIP(a).To4()
+		if ip == nil || ip[0] != 127 || (ip[1] == 255 && ip[2] == 255) {
+			continue
+		}
+		return true, true
+	}
+	return false, len(addrs) == 0
+}
+
+// firstTXTIP returns the first TXT value that is an IP address. Probes can
+// return extra records (for example "edns0-client-subnet ...") in any order.
+func firstTXTIP(records []string) string {
+	for _, record := range records {
+		value := strings.Trim(strings.TrimSpace(record), `"`)
+		if net.ParseIP(value) != nil {
+			return value
+		}
+	}
+	return ""
+}
+
+func isIPv6(raw string) bool {
+	ip := net.ParseIP(strings.TrimSpace(raw))
+	return ip != nil && ip.To4() == nil
+}
+
+func listHasIPv6(list string) bool {
+	for _, entry := range splitEnvList(list) {
+		host, _, _ := strings.Cut(entry, "/")
+		if isIPv6(host) {
+			return true
+		}
+	}
+	return false
 }
 
 func splitEnvList(raw string) []string {

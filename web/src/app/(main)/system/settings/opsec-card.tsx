@@ -21,8 +21,9 @@ const statusClass: Record<OpSecCheck["status"], string> = {
 function Summaries({ report }: { report: OpSecReport }) {
   return (
     <span className="text-xs text-muted-foreground">
-      {t("{ok} ok · {warn} warnings · {critical} critical · {unknown} unknown", {
+      {t("{ok} ok · {note} notes · {warn} warnings · {critical} critical · {unknown} unknown", {
         ok: report.summary.ok,
+        note: report.summary.note,
         warn: report.summary.warn,
         critical: report.summary.critical,
         unknown: report.summary.unknown,

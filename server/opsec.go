@@ -141,8 +141,8 @@ func (s *Server) addOpSecScannerUA(r *OpSecReport) {
 	ua := strings.TrimSpace(os.Getenv("ARTEX_SCANNER_UA"))
 	if ua == "" {
 		r.add("scanner_ua", "Scanner User-Agent", opsecWarn,
-			"No ARTEX_SCANNER_UA is set. The image wrappers leave ffuf's Fuzz Faster U Fool, curl's curl/<version>, httpx/nuclei's random browser UAs, bbot's browser UA and sqlmap's identifying UA in place.",
-			"Set ARTEX_SCANNER_UA to one declared value so the wrappers add it to ffuf, curl, httpx, nuclei, bbot, sqlmap, wget and git.")
+			"No ARTEX_SCANNER_UA is set. The image wrappers leave ffuf's Fuzz Faster U Fool, curl's curl/<version>, httpx/nuclei's random browser UAs, bbot's browser UA, sqlmap's identifying UA and the katana and dalfox defaults in place.",
+			"Set ARTEX_SCANNER_UA to one declared value so the wrappers add it to ffuf, curl, httpx, nuclei, katana, dalfox, bbot, sqlmap, wget and git.")
 		return
 	}
 	if strings.ContainsAny(ua, "\r\n\x00") {
@@ -151,7 +151,7 @@ func (s *Server) addOpSecScannerUA(r *OpSecReport) {
 		return
 	}
 	r.add("scanner_ua", "Scanner User-Agent", opsecOK,
-		"ARTEX_SCANNER_UA is set; the image wrappers add it unless the agent supplies its own header.", "")
+		"ARTEX_SCANNER_UA is set; the image wrappers add it unless the agent supplies its own header. Calls by absolute path and script HTTP libraries do not go through the wrappers.", "")
 }
 
 func (s *Server) addOpSecFingerprint(r *OpSecReport) {
@@ -161,7 +161,10 @@ func (s *Server) addOpSecFingerprint(r *OpSecReport) {
 		return
 	}
 	probes := strings.ToLower(strings.TrimSpace(os.Getenv("ARTEX_FINGERPRINT_PROBES")))
-	detail := "Task creation sends a read-only GET to the goal URL; it is now paced by the noise governor."
+	detail := "Task creation sends a read-only GET to the goal URL."
+	if profile := egress.CurrentProfile().Name; profile != "" && profile != "off" {
+		detail += " The noise governor paces it."
+	}
 	switch probes {
 	case "1", "true", "on", "yes":
 		detail += " The extra /login, /signup, /app and /docs probes are forced on."
@@ -380,6 +383,10 @@ func resolvConfNameservers(path string) []string {
 	return out
 }
 
+// cgnat is RFC 6598 shared space. Tailscale and carrier resolvers live there,
+// and net.IP.IsPrivate does not cover it.
+var cgnat = &net.IPNet{IP: net.IPv4(100, 64, 0, 0), Mask: net.CIDRMask(10, 32)}
+
 // publicResolverCount counts IP entries in a comma- or space-separated resolver
 // list that are global unicast but not private or loopback. A hostname resolver
 // is not classified; it may still be internal.
@@ -403,7 +410,7 @@ func publicResolverCount(raw string) int {
 		if ip == nil {
 			continue
 		}
-		if ip.IsGlobalUnicast() && !ip.IsPrivate() && !ip.IsLoopback() && !ip.IsLinkLocalUnicast() {
+		if ip.IsGlobalUnicast() && !ip.IsPrivate() && !ip.IsLoopback() && !ip.IsLinkLocalUnicast() && !cgnat.Contains(ip) {
 			n++
 		}
 	}

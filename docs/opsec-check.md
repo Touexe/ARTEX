@@ -17,7 +17,7 @@ becoming the leak it is trying to find.
 |---|---|
 | `isolation` | Whether the startup isolation self-test passed. A degraded start is critical. |
 | `target_ua` | `ARTEX_TARGET_USER_AGENT` is unset, invalid, or set while the noise profile is `off` (so it is not applied). |
-| `scanner_ua` | `ARTEX_SCANNER_UA` is unset, so the image wrappers leave ffuf/curl/httpx/nuclei/bbot/sqlmap defaults in place. |
+| `scanner_ua` | `ARTEX_SCANNER_UA` is unset, so the image wrappers leave ffuf/curl/httpx/nuclei/katana/dalfox/bbot/sqlmap defaults in place. Calls by absolute path and script HTTP libraries bypass the wrappers. |
 | `target_fingerprint` | The automatic task-creation GET, and whether the extra `/login /signup /app /docs` probes are enabled. |
 | `traffic_capture` | Capture is on, so HTTPS is re-signed by the recording CA and re-originated with Go TLS. |
 | `panel_egress` | Panel-side clients (WebFetch, HTTP custom tools, enrich, target fingerprint) leave from the panel host; in sandbox mode Bash/scanners use the task proxy. Warns when no global proxy is configured. |
@@ -47,10 +47,12 @@ the active report only says what is missing and touches no network.
 
 | Probe | Configuration | What it verifies |
 |---|---|---|
-| `vpn_egress` | `ARTEX_OPSEC_ECHO_URL`, `ARTEX_EXPECTED_EGRESS_IP` | Fetches the echo URL through the global proxy when configured (otherwise direct), reads the caller IP, and compares it with the expected VPN/proxy exit address or CIDR. Warns if the observed address is a local interface address. |
-| `ip_ban` | `ARTEX_OPSEC_DNSBL_ZONES` (for example `zen.spamhaus.org`) | Reverses the observed IPv4 address and queries each DNSBL zone. A returned record means the address is listed. This is a reputation/ban-list check, not proof that a specific target bans the address. IPv6 DNSBL checks are not implemented. |
+| `vpn_egress` | `ARTEX_OPSEC_ECHO_URL`, `ARTEX_EXPECTED_EGRESS_IP` | Fetches the echo URL through the global proxy when configured (otherwise direct over IPv4), reads the caller IP, and compares it with the expected VPN/proxy exit address or CIDR. Warns if the observed address is a local interface address. |
+| `ip_ban` | `ARTEX_OPSEC_DNSBL_ZONES` (for example `zen.spamhaus.org`) | Reverses the observed IPv4 address and queries each DNSBL zone. A record in `127.0.0.0/8` means the address is listed; `127.255.255.0/24` (query refused, for example through a public resolver) and other answers count as unknown. This is a reputation/ban-list check, not proof that a specific target bans the address. IPv6 DNSBL checks are not implemented. |
 | `dns_leak` | `ARTEX_OPSEC_DNS_PROBE_NAME`, `ARTEX_EXPECTED_DNS_IP` | Queries a TXT record whose authoritative server returns the resolver IP (for example `o-o.myaddr.l.google.com`) and compares the result with the expected VPN/proxy resolver. This sends a DNS query. |
-| `ipv6_leak` | `ARTEX_OPSEC_IPV6_ECHO_URL`, `ARTEX_EXPECTED_EGRESS_IPV6`; otherwise the host interface list | Warns when the host has global IPv6 addresses. With an IPv6 echo URL, measures the IPv6 exit and compares it with the expected address. An IPv4-only proxy/VPN can be bypassed by clients that prefer IPv6. |
+| `ipv6_leak` | `ARTEX_OPSEC_IPV6_ECHO_URL`, `ARTEX_EXPECTED_EGRESS_IPV6`; otherwise the host interface list | Warns when the host has global IPv6 addresses. With an IPv6 echo URL, connects directly over IPv6 (never through the global proxy, so the echo service sees the host's own address), and compares the exit with the expected address. An IPv4-only proxy/VPN can be bypassed by clients that prefer IPv6. |
+
+Echo requests send the proxy-check User-Agent (`ARTEX_PROXY_CHECK_UA`).
 
 The egress probe uses the panel path (global proxy when configured, otherwise
 direct). Bash and scanners use the task egress proxy in sandbox mode, so verify

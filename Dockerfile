@@ -342,7 +342,7 @@ COPY skills/ /app/skills/
 # operator sets it and otherwise preserves the tool's default behavior.
 COPY scripts/ua-wrappers/ /opt/artex-ua-wrappers/
 RUN set -eux; \
-    for tool in ffuf httpx nuclei; do \
+    for tool in ffuf httpx nuclei katana dalfox; do \
       if [ -x "/usr/local/bin/$tool" ]; then \
         mv "/usr/local/bin/$tool" "/usr/local/bin/$tool.real"; \
         install -m 0755 "/opt/artex-ua-wrappers/$tool.sh" "/usr/local/bin/$tool"; \

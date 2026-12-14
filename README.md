@@ -719,7 +719,7 @@ nothing launched from Bash is paced. The low-and-slow prompt block supplies the 
 every case.
 
 **Scanner User-Agent wrappers**: `ARTEX_SCANNER_UA` is handed to the image's `ffuf`, `curl`,
-`httpx`, `nuclei`, `bbot`, `sqlmap`, `wget` and `git` wrappers. Empty leaves each tool's own
+`httpx`, `nuclei`, `katana`, `dalfox`, `bbot`, `sqlmap`, `wget` and `git` wrappers. Empty leaves each tool's own
 default; a configured value is added unless the agent supplies its own header. This is
 best-effort: an agent can call the underlying `.real` binary or an absolute path.
 

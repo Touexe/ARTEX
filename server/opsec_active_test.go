@@ -54,6 +54,78 @@ func TestOpSecActiveEgressMatchesExpected(t *testing.T) {
 	}
 }
 
+func TestDNSBLAnswer(t *testing.T) {
+	for _, tc := range []struct {
+		addrs            []string
+		listed, answered bool
+	}{
+		{nil, false, true},
+		{[]string{"127.0.0.2"}, true, true},
+		{[]string{"127.255.255.254"}, false, false},
+		{[]string{"127.255.255.252", "127.0.0.4"}, true, true},
+		{[]string{"93.184.216.34"}, false, false},
+	} {
+		listed, answered := dnsblAnswer(tc.addrs)
+		if listed != tc.listed || answered != tc.answered {
+			t.Errorf("dnsblAnswer(%v) = %v, %v; want %v, %v", tc.addrs, listed, answered, tc.listed, tc.answered)
+		}
+	}
+}
+
+func TestFirstTXTIP(t *testing.T) {
+	got := firstTXTIP([]string{"edns0-client-subnet 203.0.113.0/24", `"198.51.100.4"`})
+	if got != "198.51.100.4" {
+		t.Fatalf("firstTXTIP = %q", got)
+	}
+	if got := firstTXTIP([]string{"nothing"}); got != "" {
+		t.Fatalf("firstTXTIP without an IP = %q", got)
+	}
+}
+
+func TestOpSecActiveEgressIPv6AnswerIsNotAMismatch(t *testing.T) {
+	echo := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte("2001:db8::7"))
+	}))
+	defer echo.Close()
+	t.Setenv("ARTEX_OPSEC_ECHO_URL", echo.URL)
+	t.Setenv("ARTEX_EXPECTED_EGRESS_IP", "203.0.113.7")
+
+	var r OpSecReport
+	s := &Server{m: &Manager{}}
+	s.addOpSecActiveEgress(context.Background(), &r)
+	if c, _ := opsecByID(r, "vpn_egress"); c.Status != opsecUnknown {
+		t.Fatalf("vpn_egress = %s (%s)", c.Status, c.Detail)
+	}
+}
+
+func TestOpSecEchoProbeSendsNeutralUserAgent(t *testing.T) {
+	var ua string
+	echo := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ua = r.UserAgent()
+		_, _ = w.Write([]byte("203.0.113.7"))
+	}))
+	defer echo.Close()
+	t.Setenv("ARTEX_PROXY_CHECK_UA", "Assessment/1.0")
+
+	if _, err := fetchEchoIP(context.Background(), opsecDirectClient("tcp4"), echo.URL); err != nil {
+		t.Fatal(err)
+	}
+	if ua != "Assessment/1.0" {
+		t.Fatalf("User-Agent = %q", ua)
+	}
+}
+
+func TestOpSecDirectClientKeepsToItsFamily(t *testing.T) {
+	// httptest listens on 127.0.0.1, which an IPv6-only dial must not reach.
+	echo := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte("203.0.113.7"))
+	}))
+	defer echo.Close()
+	if _, err := fetchEchoIP(context.Background(), opsecDirectClient("tcp6"), echo.URL); err == nil {
+		t.Fatal("tcp6 client reached an IPv4 listener")
+	}
+}
+
 func TestIPMatchesList(t *testing.T) {
 	for _, tc := range []struct {
 		observed string
