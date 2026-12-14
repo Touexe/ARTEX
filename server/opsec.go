@@ -130,7 +130,7 @@ func (s *Server) addOpSecTargetUA(r *OpSecReport) {
 	case profile == "" || profile == "off":
 		r.add("target_ua", "Target User-Agent", opsecWarn,
 			"ARTEX_TARGET_USER_AGENT is set, but the noise profile is off, so the target clients do not apply it.",
-			"Set ARTEX_NOISE_PROFILE to quiet, balanced or aggressive, or use ARTEX_DEFAULT_USER_AGENT where supported.")
+			"Set ARTEX_NOISE_PROFILE to quiet, balanced or aggressive, or use the HTTP custom tool/enrich with a declared UA.")
 	default:
 		r.add("target_ua", "Target User-Agent", opsecOK,
 			fmt.Sprintf("ARTEX_TARGET_USER_AGENT is set and the %s noise profile is active.", profile), "")
