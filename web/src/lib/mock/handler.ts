@@ -2385,11 +2385,87 @@ function route(m: string, path: string, seg: string[], q: URLSearchParams, b: Re
   if (path === "/opsec" && m === "GET")
     return {
       generated_at: new Date().toISOString(),
-      summary: { ok: 0, note: 1, warn: 2, critical: 0, unknown: 0 },
+      summary: { ok: 3, note: 5, warn: 4, critical: 0, unknown: 0 },
       checks: [
-        { id: "target_ua", title: "Target User-Agent", status: "warn", detail: "No ARTEX_TARGET_USER_AGENT is set.", remediation: "Set a declared target UA." },
-        { id: "scanner_ua", title: "Scanner User-Agent", status: "warn", detail: "No ARTEX_SCANNER_UA is set.", remediation: "Set a declared scanner UA." },
-        { id: "traffic_capture", title: "Traffic capture / MITM", status: "note", detail: "Capture is off.", remediation: "" },
+        {
+          id: "target_ua",
+          title: "Target User-Agent",
+          status: "warn",
+          detail: "No ARTEX_TARGET_USER_AGENT is set. Go clients can send Go-http-client/1.1 or /2.0, WebFetch sends norma/0.4, and scanners keep their own UAs.",
+          remediation: "Set ARTEX_TARGET_USER_AGENT and use a non-off noise profile, and set ARTEX_SCANNER_UA for the scanner wrappers.",
+        },
+        {
+          id: "scanner_ua",
+          title: "Scanner User-Agent",
+          status: "warn",
+          detail: "No ARTEX_SCANNER_UA is set. The image wrappers leave ffuf's Fuzz Faster U Fool, curl/<version>, and random httpx/nuclei browser UAs in place.",
+          remediation: "Set ARTEX_SCANNER_UA to one declared value for the scanner wrappers.",
+        },
+        {
+          id: "target_fingerprint",
+          title: "Automatic target fingerprint",
+          status: "note",
+          detail: "Task creation sends a read-only GET to the goal URL; it is paced by the noise governor.",
+          remediation: "Set ARTEX_TARGET_FINGERPRINT=off when even the baseline GET is unwanted.",
+        },
+        {
+          id: "traffic_capture",
+          title: "Traffic capture / MITM",
+          status: "note",
+          detail: "Traffic capture is off.",
+        },
+        {
+          id: "panel_egress",
+          title: "Panel egress / source IP",
+          status: "warn",
+          detail: "WebFetch, http custom tools, enrich and the target fingerprint run in the panel process. No global egress proxy is configured, so they can reveal the panel host's IP.",
+          remediation: "Configure the global proxy, or keep fingerprints in mind when a target can correlate both paths.",
+        },
+        {
+          id: "dns_egress",
+          title: "DNS egress",
+          status: "warn",
+          detail: "The deployment resolver list includes a public resolver. DNS enrichment queries it directly; the HTTP proxy does not carry DNS.",
+          remediation: "Use an internal resolver or ARTEX_DNS_RESOLVERS=off.",
+        },
+        {
+          id: "llm_session_header",
+          title: "LLM session header",
+          status: "note",
+          detail: "1 LLM profile sends a session-routing header. The value is the internal transcript ID unless the profile uses an opaque value.",
+          remediation: "Set session_header_mode=off where the provider does not require it.",
+        },
+        {
+          id: "llm_recording",
+          title: "LLM recording",
+          status: "ok",
+          detail: "LLM request/response recording is off.",
+        },
+        {
+          id: "noa_archive",
+          title: "noa compression archive",
+          status: "note",
+          detail: "noa compression is off.",
+        },
+        {
+          id: "browser",
+          title: "Shared browser",
+          status: "ok",
+          detail: "The shared browser is off.",
+        },
+        {
+          id: "update_check",
+          title: "Update check",
+          status: "ok",
+          detail: "ARTEX_UPDATE_CHECK is off; no GitHub request is made.",
+        },
+        {
+          id: "global_proxy_test",
+          title: "Global proxy test",
+          status: "note",
+          detail: "The global proxy test contacts api.ipify.org and reveals the proxy's exit IP to that third party.",
+          remediation: "Point ARTEX_GLOBAL_PROXY_TEST_URL at your own echo service, or set it empty.",
+        },
       ],
     };
   if (path === "/settings" && m === "GET") return D.settings;

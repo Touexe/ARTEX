@@ -734,6 +734,10 @@ IP/DNS and HTTP-fingerprint settings without sending test traffic. It reports th
 UAs, automatic fingerprint, capture/MITM, panel-vs-worker egress, ambient proxies, DNS resolver
 path, LLM session headers and recording, noa archives, browser and update checks. See
 [docs/opsec-check.md](docs/opsec-check.md).
+
+<p align="center">
+  <img src="screenshots/opsec-check.png" alt="OpSec check" width="540">
+</p>
 The **Target noise** card in System settings sets the profile at runtime (no restart) and shows the
 per-host counters; once saved, that setting takes precedence over `ARTEX_NOISE_PROFILE`.
 

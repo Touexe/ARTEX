@@ -9,6 +9,8 @@ manager state and `/etc/resolv.conf`; it does **not** send a request to a target
 a proxy, an echo service or any other third party. That keeps the audit from
 becoming the leak it is trying to find.
 
+![OpSec check card](../screenshots/opsec-check.png)
+
 ## What it reports
 
 | Check | What it means |
