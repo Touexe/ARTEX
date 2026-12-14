@@ -51,6 +51,7 @@ boundary and trusted proxies. No password or token value is ever logged there.
 | Update / proxy-check UA | `ARTEX_UPDATE_CHECK_UA`, `ARTEX_PROXY_CHECK_UA` | `server/update_check.go`, `server/proxy_check.go` |
 | Global proxy test URL | `ARTEX_GLOBAL_PROXY_TEST_URL` (unset = api.ipify.org; empty disables) | `server/server.go` |
 | OpSec check | `GET /api/opsec` and System → Settings → OpSec check; see [opsec-check.md](opsec-check.md) | `server/opsec.go` |
+| Active OpSec probes | `POST /api/opsec/active`; configure `ARTEX_OPSEC_ECHO_URL`, `ARTEX_EXPECTED_EGRESS_IP`, `ARTEX_OPSEC_DNS_PROBE_NAME`, `ARTEX_EXPECTED_DNS_IP`, `ARTEX_OPSEC_IPV6_ECHO_URL`, `ARTEX_OPSEC_DNSBL_ZONES` | `server/opsec_active.go` |
 | Budgets | `ARTEX_TASK_BUDGET_TOKENS` / `_TURNS`, `ARTEX_INTENT_BUDGET_TOKENS` / `_TURNS` | `agent/budget.go` |
 | Live model judge test | `ARTEX_REVIEW_LIVE_CONFIG` (opt-in integration test only) | `server/intercept_live_test.go` |
 

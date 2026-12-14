@@ -2468,6 +2468,40 @@ function route(m: string, path: string, seg: string[], q: URLSearchParams, b: Re
         },
       ],
     };
+  if (path === "/opsec/active" && m === "POST")
+    return {
+      generated_at: new Date().toISOString(),
+      summary: { ok: 0, note: 2, warn: 2, critical: 0, unknown: 0 },
+      checks: [
+        {
+          id: "vpn_egress",
+          title: "VPN / egress IP",
+          status: "warn",
+          detail: "Observed egress IP 203.0.113.7 through the global proxy path, but ARTEX_EXPECTED_EGRESS_IP is 198.51.100.24.",
+          remediation: "Fix the VPN/proxy route before sending target traffic.",
+        },
+        {
+          id: "ip_ban",
+          title: "IP ban / DNSBL",
+          status: "note",
+          detail: "The observed egress IP is not listed in the configured DNSBL zones.",
+        },
+        {
+          id: "dns_leak",
+          title: "DNS leak",
+          status: "warn",
+          detail: "The system resolver exits as 203.0.113.53, but ARTEX_EXPECTED_DNS_IP is 198.51.100.53.",
+          remediation: "Route DNS through the VPN/proxy resolver.",
+        },
+        {
+          id: "ipv6_leak",
+          title: "IPv6 leak",
+          status: "note",
+          detail: "The host has a global IPv6 address. An IPv4-only proxy can be bypassed by clients that prefer IPv6.",
+          remediation: "Set ARTEX_OPSEC_IPV6_ECHO_URL or disable IPv6 for target traffic.",
+        },
+      ],
+    };
   if (path === "/settings" && m === "GET") return D.settings;
   if (path === "/settings" && m === "PUT") return { ...D.settings, ...b };
   if (path === "/settings/web-search/test") return { ok: true, count: 5, backend: D.settings.web_search_backend };

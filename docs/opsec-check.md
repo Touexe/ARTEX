@@ -39,6 +39,23 @@ becoming the leak it is trying to find.
 - `unknown` — the manager/database or a platform file is unavailable, so that
   check could not be evaluated.
 
+## Active probes
+
+The passive report does not send traffic. **Run active check** (or
+`POST /api/opsec/active`) runs the opt-in probes below. With no configuration,
+the active report only says what is missing and touches no network.
+
+| Probe | Configuration | What it verifies |
+|---|---|---|
+| `vpn_egress` | `ARTEX_OPSEC_ECHO_URL`, `ARTEX_EXPECTED_EGRESS_IP` | Fetches the echo URL through the global proxy when configured (otherwise direct), reads the caller IP, and compares it with the expected VPN/proxy exit address or CIDR. Warns if the observed address is a local interface address. |
+| `ip_ban` | `ARTEX_OPSEC_DNSBL_ZONES` (for example `zen.spamhaus.org`) | Reverses the observed IPv4 address and queries each DNSBL zone. A returned record means the address is listed. This is a reputation/ban-list check, not proof that a specific target bans the address. IPv6 DNSBL checks are not implemented. |
+| `dns_leak` | `ARTEX_OPSEC_DNS_PROBE_NAME`, `ARTEX_EXPECTED_DNS_IP` | Queries a TXT record whose authoritative server returns the resolver IP (for example `o-o.myaddr.l.google.com`) and compares the result with the expected VPN/proxy resolver. This sends a DNS query. |
+| `ipv6_leak` | `ARTEX_OPSEC_IPV6_ECHO_URL`, `ARTEX_EXPECTED_EGRESS_IPV6`; otherwise the host interface list | Warns when the host has global IPv6 addresses. With an IPv6 echo URL, measures the IPv6 exit and compares it with the expected address. An IPv4-only proxy/VPN can be bypassed by clients that prefer IPv6. |
+
+The egress probe uses the panel path (global proxy when configured, otherwise
+direct). Bash and scanners use the task egress proxy in sandbox mode, so verify
+a task path separately when that distinction matters.
+
 ## Limits
 
 - It is a **configuration** audit, not an active leak test. It does not prove

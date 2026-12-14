@@ -1151,6 +1151,7 @@ export const api = {
   ssrfVerification: () => get<{ url: string }>(`/settings/ssrf-verification`),
   setSSRFVerification: (url: string) => put<{ url: string }>(`/settings/ssrf-verification`, { url }),
   opsecCheck: () => get<OpSecReport>(`/opsec`),
+  opsecActiveCheck: () => post<OpSecReport>(`/opsec/active`, {}),
   settings: () => get<Settings>(`/settings`),
   setSettings: (patch: Partial<Settings>) => put<Settings>(`/settings`, patch),
   noiseStatus: () => get<import("@/lib/types").NoiseStatus>(`/settings/noise`),

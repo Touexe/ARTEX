@@ -732,8 +732,11 @@ can carry `ARTEX_TARGET_USER_AGENT`.
 **OpSec check**: **System → Settings → OpSec check** (or `GET /api/opsec`) audits the current
 IP/DNS and HTTP-fingerprint settings without sending test traffic. It reports the target/scanner
 UAs, automatic fingerprint, capture/MITM, panel-vs-worker egress, ambient proxies, DNS resolver
-path, LLM session headers and recording, noa archives, browser and update checks. See
-[docs/opsec-check.md](docs/opsec-check.md).
+path, LLM session headers and recording, noa archives, browser and update checks. The
+opt-in **Run active check** verifies the actual egress IP against
+`ARTEX_EXPECTED_EGRESS_IP`, checks configured DNSBL zones, measures the resolver IP
+with a TXT probe and reports IPv6 exposure. Active probes only send traffic to the
+echo/DNS endpoints you configure. See [docs/opsec-check.md](docs/opsec-check.md).
 
 <p align="center">
   <img src="screenshots/opsec-check.png" alt="OpSec check" width="540">
