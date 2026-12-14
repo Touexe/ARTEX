@@ -1018,6 +1018,7 @@ func (s *Server) apiRoutes() *apiMux {
 	s.handle(mux, "POST /api/settings/dnslog/test", perm.Authenticated, s.testDNSLog)
 	s.handle(mux, "GET /api/settings/ssrf-verification", perm.Authenticated, s.getSSRFVerification)
 	s.handle(mux, "PUT /api/settings/ssrf-verification", perm.Authenticated, s.putSSRFVerification)
+	s.handle(mux, "GET /api/opsec", perm.Authenticated, s.opsecCheckHandler)
 	s.handle(mux, "GET /api/settings", perm.Authenticated, s.getSettings)
 	s.handle(mux, "PUT /api/settings", perm.Authenticated, s.putSettings)
 	s.handle(mux, "GET /api/settings/noise", perm.Authenticated, s.noiseStatus) // current noise profile + per-host counters (no reset)

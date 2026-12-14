@@ -2938,5 +2938,11 @@
   "Last completed pass: {time}": "上次完成整理：{time}",
   "Configure an available LLM profile to run Dreamer.": "请配置可用的 LLM 以运行 Dreamer。",
   "The last attempt did not complete. It will retry within the normal limits.": "上次尝试未完成，将按常规频率和额度重试。",
-  "View Dreamer candidates": "查看 Dreamer 候选"
+  "View Dreamer candidates": "查看 Dreamer 候选",
+  "OpSec check": "OpSec check",
+  "Configuration-only audit for IP/DNS exposure and HTTP fingerprints. It reads the live settings and environment; it does not send test traffic to a target or a third party.": "Configuration-only audit for IP/DNS exposure and HTTP fingerprints. It reads the live settings and environment; it does not send test traffic to a target or a third party.",
+  "{ok} ok · {warn} warnings · {critical} critical · {unknown} unknown": "{ok} ok · {warn} warnings · {critical} critical · {unknown} unknown",
+  "Not checked yet.": "Not checked yet.",
+  "Run check": "Run check",
+  "Fix": "Fix"
 }

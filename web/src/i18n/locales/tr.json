@@ -2938,5 +2938,11 @@
   "Last completed pass: {time}": "Son tamamlanan işlem: {time}",
   "Configure an available LLM profile to run Dreamer.": "Dreamer’ı çalıştırmak için kullanılabilir bir LLM profili yapılandırın.",
   "The last attempt did not complete. It will retry within the normal limits.": "Son deneme tamamlanmadı. Normal sınırlar içinde yeniden denenecek.",
-  "View Dreamer candidates": "Dreamer adaylarını görüntüle"
+  "View Dreamer candidates": "Dreamer adaylarını görüntüle",
+  "OpSec check": "OpSec check",
+  "Configuration-only audit for IP/DNS exposure and HTTP fingerprints. It reads the live settings and environment; it does not send test traffic to a target or a third party.": "Configuration-only audit for IP/DNS exposure and HTTP fingerprints. It reads the live settings and environment; it does not send test traffic to a target or a third party.",
+  "{ok} ok · {warn} warnings · {critical} critical · {unknown} unknown": "{ok} ok · {warn} warnings · {critical} critical · {unknown} unknown",
+  "Not checked yet.": "Not checked yet.",
+  "Run check": "Run check",
+  "Fix": "Fix"
 }

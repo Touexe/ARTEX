@@ -50,6 +50,7 @@ boundary and trusted proxies. No password or token value is ever logged there.
 | Target fingerprint | `ARTEX_TARGET_FINGERPRINT=off` disables the task-creation baseline GET; `ARTEX_FINGERPRINT_PROBES=auto\|1` controls the extra path probes | `server/target_fingerprint.go` |
 | Update / proxy-check UA | `ARTEX_UPDATE_CHECK_UA`, `ARTEX_PROXY_CHECK_UA` | `server/update_check.go`, `server/proxy_check.go` |
 | Global proxy test URL | `ARTEX_GLOBAL_PROXY_TEST_URL` (unset = api.ipify.org; empty disables) | `server/server.go` |
+| OpSec check | `GET /api/opsec` and System → Settings → OpSec check; see [opsec-check.md](opsec-check.md) | `server/opsec.go` |
 | Budgets | `ARTEX_TASK_BUDGET_TOKENS` / `_TURNS`, `ARTEX_INTENT_BUDGET_TOKENS` / `_TURNS` | `agent/budget.go` |
 | Live model judge test | `ARTEX_REVIEW_LIVE_CONFIG` (opt-in integration test only) | `server/intercept_live_test.go` |
 

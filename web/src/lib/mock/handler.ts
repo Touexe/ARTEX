@@ -2382,6 +2382,16 @@ function route(m: string, path: string, seg: string[], q: URLSearchParams, b: Re
     ssrfVerificationURL = String(b.url ?? "");
     return { url: ssrfVerificationURL };
   }
+  if (path === "/opsec" && m === "GET")
+    return {
+      generated_at: new Date().toISOString(),
+      summary: { ok: 0, note: 1, warn: 2, critical: 0, unknown: 0 },
+      checks: [
+        { id: "target_ua", title: "Target User-Agent", status: "warn", detail: "No ARTEX_TARGET_USER_AGENT is set.", remediation: "Set a declared target UA." },
+        { id: "scanner_ua", title: "Scanner User-Agent", status: "warn", detail: "No ARTEX_SCANNER_UA is set.", remediation: "Set a declared scanner UA." },
+        { id: "traffic_capture", title: "Traffic capture / MITM", status: "note", detail: "Capture is off.", remediation: "" },
+      ],
+    };
   if (path === "/settings" && m === "GET") return D.settings;
   if (path === "/settings" && m === "PUT") return { ...D.settings, ...b };
   if (path === "/settings/web-search/test") return { ok: true, count: 5, backend: D.settings.web_search_backend };

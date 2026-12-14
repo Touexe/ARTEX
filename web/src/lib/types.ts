@@ -1088,6 +1088,31 @@ export interface TrafficHost {
   count: number;
 }
 
+// ---- OpSec report (configuration-only audit) ----
+export type OpSecStatus = "ok" | "note" | "warn" | "critical" | "unknown";
+
+export interface OpSecCheck {
+  id: string;
+  title: string;
+  status: OpSecStatus;
+  detail: string;
+  remediation?: string;
+}
+
+export interface OpSecSummary {
+  ok: number;
+  note: number;
+  warn: number;
+  critical: number;
+  unknown: number;
+}
+
+export interface OpSecReport {
+  generated_at: string;
+  summary: OpSecSummary;
+  checks: OpSecCheck[];
+}
+
 // ---- App settings (runtime toggles) ----
 export interface Settings {
   traffic_capture: boolean;

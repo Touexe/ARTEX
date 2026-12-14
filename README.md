@@ -728,6 +728,12 @@ best-effort: an agent can call the underlying `.real` binary or an absolute path
 console/CTF heuristic for the extra `/login /signup /app /docs` probes; the default is off, and
 `1` forces them on. The baseline request now goes through the noise governor, so it is paced and
 can carry `ARTEX_TARGET_USER_AGENT`.
+
+**OpSec check**: **System → Settings → OpSec check** (or `GET /api/opsec`) audits the current
+IP/DNS and HTTP-fingerprint settings without sending test traffic. It reports the target/scanner
+UAs, automatic fingerprint, capture/MITM, panel-vs-worker egress, ambient proxies, DNS resolver
+path, LLM session headers and recording, noa archives, browser and update checks. See
+[docs/opsec-check.md](docs/opsec-check.md).
 The **Target noise** card in System settings sets the profile at runtime (no restart) and shows the
 per-host counters; once saved, that setting takes precedence over `ARTEX_NOISE_PROFILE`.
 
