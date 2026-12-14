@@ -2940,5 +2940,14 @@
   "Last completed pass: {time}": "上次完成整理：{time}",
   "Configure an available LLM profile to run Dreamer.": "請配置可用的 LLM 以執行 Dreamer。",
   "The last attempt did not complete. It will retry within the normal limits.": "上次嘗試未完成，將按常規頻率和額度重試。",
-  "View Dreamer candidates": "檢視 Dreamer 候選"
+  "View Dreamer candidates": "檢視 Dreamer 候選",
+  "OpSec check": "OpSec 檢查",
+  "Configuration-only audit for IP/DNS exposure and HTTP fingerprints. It reads the live settings and environment; it does not send test traffic to a target or a third party.": "僅依據設定稽核 IP/DNS 暴露與 HTTP 指紋。只讀取目前的設定和環境變數，不會向目標或第三方傳送測試流量。",
+  "{ok} ok · {note} notes · {warn} warnings · {critical} critical · {unknown} unknown": "{ok} 項正常 · {note} 項提示 · {warn} 項警告 · {critical} 項嚴重 · {unknown} 項未知",
+  "Not checked yet.": "尚未檢查。",
+  "Run check": "執行檢查",
+  "Fix": "修正方式",
+  "Active probes": "主動探測",
+  "Sends requests only to the echo/DNS endpoints you configured. Use it to verify the actual egress IP, DNS resolver and IPv6 path.": "僅向您設定的回顯/DNS 端點傳送請求。可用來驗證實際的出口 IP、DNS 解析器和 IPv6 路徑。",
+  "Run active check": "執行主動檢查"
 }
