@@ -6,8 +6,22 @@ import (
 )
 
 func TestProxyEnvEmptyIsNil(t *testing.T) {
+	t.Setenv("ARTEX_SCANNER_UA", "")
 	if env := proxyEnv("", ""); env != nil {
 		t.Fatalf("proxyEnv(\"\", \"\") = %v, want nil (direct)", env)
+	}
+}
+
+func TestProxyEnvCarriesScannerUserAgent(t *testing.T) {
+	t.Setenv("ARTEX_SCANNER_UA", "ARTEX-Assessment/1.0")
+	env := proxyEnv("", "")
+	if len(env) != 1 || env[0] != "ARTEX_SCANNER_UA=ARTEX-Assessment/1.0" {
+		t.Fatalf("proxyEnv direct scanner env = %v", env)
+	}
+
+	t.Setenv("ARTEX_SCANNER_UA", "bad\r\nX-Injected: 1")
+	if env := proxyEnv("", ""); env != nil {
+		t.Fatalf("proxyEnv accepted a control character: %v", env)
 	}
 }
 

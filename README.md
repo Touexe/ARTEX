@@ -717,6 +717,17 @@ best effort, not a security boundary. Raw scanners such as nmap are not paced, a
 command that bypasses the proxy (`--noproxy`, a removed proxy variable). With capture off,
 nothing launched from Bash is paced. The low-and-slow prompt block supplies the rate flags in
 every case.
+
+**Scanner User-Agent wrappers**: `ARTEX_SCANNER_UA` is handed to the image's `ffuf`, `curl`,
+`httpx`, `nuclei`, `bbot`, `sqlmap`, `wget` and `git` wrappers. Empty leaves each tool's own
+default; a configured value is added unless the agent supplies its own header. This is
+best-effort: an agent can call the underlying `.real` binary or an absolute path.
+
+**Target fingerprint**: task creation normally sends one read-only `GET` to the goal URL.
+`ARTEX_TARGET_FINGERPRINT=off` disables it. `ARTEX_FINGERPRINT_PROBES=auto` restores the old
+console/CTF heuristic for the extra `/login /signup /app /docs` probes; the default is off, and
+`1` forces them on. The baseline request now goes through the noise governor, so it is paced and
+can carry `ARTEX_TARGET_USER_AGENT`.
 The **Target noise** card in System settings sets the profile at runtime (no restart) and shows the
 per-host counters; once saved, that setting takes precedence over `ARTEX_NOISE_PROFILE`.
 
@@ -994,7 +1005,8 @@ Daily cron example (03:20, operator crontab):
 **Update banner (opt-in, off by default)**: start ARTEX with `ARTEX_UPDATE_CHECK=1` to ask the
 public GitHub releases API for the latest tag, at most once per 24 hours (cached in memory; a
 failed check is not retried within that window). When the release is newer, the web UI shows a
-dismissible strip linking to Releases. The request sends only `User-Agent: artex-update-check`.
+dismissible strip linking to Releases. The request sends only `User-Agent: artex-update-check`
+(override with `ARTEX_UPDATE_CHECK_UA`).
 Unset, ARTEX makes no update request and shows no banner.
 
 #### Upgrading from a clone made before 2026-10-23

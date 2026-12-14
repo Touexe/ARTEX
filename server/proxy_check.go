@@ -14,6 +14,7 @@ import (
 	"net/http"
 	"net/netip"
 	"net/url"
+	"os"
 	"strconv"
 	"strings"
 	"time"
@@ -46,6 +47,18 @@ import (
 // noise profile paces at all), the dial, every handshake and the echo
 // exchange. The store reads before and the write after are not counted.
 const proxyCheckTimeout = 15 * time.Second
+
+const defaultProxyCheckUserAgent = "artex-proxy-check"
+
+// proxyCheckUserAgent is the UA sent to an operator's echo host. ARTEX_PROXY_CHECK_UA
+// lets an operator replace the identifying default; an invalid value falls back.
+func proxyCheckUserAgent() string {
+	ua := strings.TrimSpace(os.Getenv("ARTEX_PROXY_CHECK_UA"))
+	if ua == "" || strings.ContainsAny(ua, "\r\n\x00") {
+		return defaultProxyCheckUserAgent
+	}
+	return ua
+}
 
 // proxyCheckRootCAs verifies an https proxy's and an https echo host's
 // certificate; nil is the system pool. Tests swap it.
@@ -245,7 +258,7 @@ func probeThrough(ctx context.Context, proxy, echo *url.URL) (ip, note string, e
 		return "", "", checkFail(msgProxyCheckThrough)
 	}
 	req.Close = true
-	req.Header.Set("User-Agent", "artex-proxy-check")
+	req.Header.Set("User-Agent", proxyCheckUserAgent())
 
 	var w io.Writer = conn
 	switch {
@@ -358,7 +371,7 @@ func setProxyAuth(h http.Header, user *url.Userinfo) {
 // reports the status code only.
 func httpConnect(conn net.Conn, br *bufio.Reader, target string, user *url.Userinfo) error {
 	req := &http.Request{Method: http.MethodConnect, URL: &url.URL{Opaque: target}, Host: target, Header: http.Header{}}
-	req.Header.Set("User-Agent", "artex-proxy-check")
+	req.Header.Set("User-Agent", proxyCheckUserAgent())
 	setProxyAuth(req.Header, user)
 	if err := req.Write(conn); err != nil {
 		return checkFail(msgProxyCheckThrough)

@@ -337,6 +337,23 @@ RUN chmod 0711 /app \
 # when the container runs without docker-compose.yml's no-new-privileges.
 RUN find / -xdev -perm /6000 -type f -exec chmod a-s {} +
 COPY skills/ /app/skills/
+# Scanner User-Agent wrappers. The real binaries stay beside the wrapper as
+# *.real or at their package path; the wrapper adds ARTEX_SCANNER_UA when the
+# operator sets it and otherwise preserves the tool's default behavior.
+COPY scripts/ua-wrappers/ /opt/artex-ua-wrappers/
+RUN set -eux; \
+    for tool in ffuf httpx nuclei; do \
+      if [ -x "/usr/local/bin/$tool" ]; then \
+        mv "/usr/local/bin/$tool" "/usr/local/bin/$tool.real"; \
+        install -m 0755 "/opt/artex-ua-wrappers/$tool.sh" "/usr/local/bin/$tool"; \
+      fi; \
+    done; \
+    rm -f /usr/local/bin/bbot /usr/local/bin/sqlmap; \
+    install -m 0755 /opt/artex-ua-wrappers/bbot.sh /usr/local/bin/bbot; \
+    install -m 0755 /opt/artex-ua-wrappers/sqlmap.sh /usr/local/bin/sqlmap; \
+    install -m 0755 /opt/artex-ua-wrappers/curl.sh /usr/local/bin/curl; \
+    install -m 0755 /opt/artex-ua-wrappers/wget.sh /usr/local/bin/wget; \
+    install -m 0755 /opt/artex-ua-wrappers/git.sh /usr/local/bin/git
 # Declared last: an ARG is part of the cache key of every RUN after it, and the
 # revision changes on each commit, so declaring it earlier rebuilt the whole stage.
 ARG ARTEX_VERSION=dev

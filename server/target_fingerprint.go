@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/Autumn-27/artex/db"
+	"github.com/Autumn-27/artex/egress"
 	"github.com/Autumn-27/artex/intercept"
 )
 
@@ -25,14 +26,29 @@ var (
 	fingerprintCTFConsoleRe = regexp.MustCompile(`(?i)\b(ctf|capture\s+(?:the\s+)?flag|flag\s*[1-9#]|flags\b|gablewrick|bb\s+arena|console|control\s+plane)\b`)
 )
 
+// targetFingerprintEnabled reports whether task creation captures the read-only
+// target baseline. The default stays on for compatibility; ARTEX_TARGET_FINGERPRINT
+// =off skips the automatic request entirely.
+func targetFingerprintEnabled() bool {
+	switch strings.ToLower(strings.TrimSpace(os.Getenv("ARTEX_TARGET_FINGERPRINT"))) {
+	case "0", "false", "off", "no":
+		return false
+	}
+	return true
+}
+
+// allowFingerprintExtraProbes reports whether the fingerprint also probes
+// /login, /signup, /app and /docs. Those extra paths are opt-in; the historical
+// goal-text heuristic is available explicitly with ARTEX_FINGERPRINT_PROBES=auto.
 func allowFingerprintExtraProbes(goal, desc string) bool {
 	switch strings.ToLower(strings.TrimSpace(os.Getenv("ARTEX_FINGERPRINT_PROBES"))) {
 	case "1", "true", "on", "yes":
 		return true
-	case "0", "false", "off", "no":
+	case "auto":
+		return fingerprintCTFConsoleRe.MatchString(goal + " " + desc)
+	default:
 		return false
 	}
-	return fingerprintCTFConsoleRe.MatchString(goal + " " + desc)
 }
 
 func sameTargetScope(base, next *url.URL) bool {
@@ -134,7 +150,9 @@ func (s *Server) FingerprintTarget(ctx context.Context, t *Task, goalURL string)
 	transport := fingerprintTransport()
 	defer transport.CloseIdleConnections()
 	client := &http.Client{
-		Transport: transport,
+		// The baseline request is still a target request: pace it and let the
+		// configured target User-Agent fill its otherwise Go-default UA.
+		Transport: egress.Current().Transport("target_fingerprint", transport),
 		Timeout:   3 * time.Second,
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
 			req.URL.User = nil

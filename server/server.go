@@ -4608,7 +4608,14 @@ func (s *Server) testWebSearch(w http.ResponseWriter, r *http.Request) {
 
 // globalProxyTestURL is fetched through the proxy by testGlobalProxy: a cheap
 // HTTPS GET whose plain-text body is the caller's (the proxy's egress) IP.
-var globalProxyTestURL = "https://api.ipify.org"
+// Unset keeps the historical api.ipify.org default; ARTEX_GLOBAL_PROXY_TEST_URL=""
+// explicitly disables the third-party call, and a self-hosted echo URL can replace it.
+var globalProxyTestURL = func() string {
+	if v, ok := os.LookupEnv("ARTEX_GLOBAL_PROXY_TEST_URL"); ok {
+		return strings.TrimSpace(v)
+	}
+	return "https://api.ipify.org"
+}()
 
 // testGlobalProxy checks that a request through the global proxy works, without
 // saving anything. It uses the proxy from the form, or the saved one when the
@@ -4634,6 +4641,10 @@ func (s *Server) testGlobalProxy(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		// The validation error quotes the raw address, credentials included.
 		writeJSON(w, 200, map[string]any{"ok": false, "error": "invalid proxy address: use http://, https:// or socks5://host:port"})
+		return
+	}
+	if globalProxyTestURL == "" {
+		writeJSON(w, 200, map[string]any{"ok": false, "error": "no global proxy test URL configured (set ARTEX_GLOBAL_PROXY_TEST_URL)"})
 		return
 	}
 	tr := &http.Transport{Proxy: http.ProxyURL(pu), DisableKeepAlives: true}

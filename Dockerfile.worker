@@ -68,6 +68,14 @@ RUN chmod 0755 /usr/local/bin/nmap
 # Bundled ffuf binary + wordlists: the agent runs in this image, not in the panel.
 COPY --from=wrap-build /out/ffuf /usr/local/bin/ffuf
 RUN chmod 0755 /usr/local/bin/ffuf
+# Scanner User-Agent wrappers. curl and git live at their Debian package path;
+# ffuf is moved aside so the wrapper can prepend its header.
+COPY scripts/ua-wrappers/ /opt/artex-ua-wrappers/
+RUN set -eux; \
+    mv /usr/local/bin/ffuf /usr/local/bin/ffuf.real; \
+    install -m 0755 /opt/artex-ua-wrappers/ffuf.sh /usr/local/bin/ffuf; \
+    install -m 0755 /opt/artex-ua-wrappers/curl.sh /usr/local/bin/curl; \
+    install -m 0755 /opt/artex-ua-wrappers/git.sh /usr/local/bin/git
 COPY wordlists/ /opt/wordlists/
 RUN chmod -R a+rX /opt/wordlists
 

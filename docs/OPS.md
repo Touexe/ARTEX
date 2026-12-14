@@ -46,6 +46,10 @@ boundary and trusted proxies. No password or token value is ever logged there.
 | Untrusted-output boundary | on by default; `ARTEX_UNTRUSTED_BOUNDARY=0\|false\|off\|no` disables it | `agent/untrusted_boundary.go` |
 | Trusted proxies for login rate limit | `ARTEX_TRUSTED_PROXIES` (comma-separated IPs/CIDRs; empty trusts none) | `server.ParseTrustedProxies` |
 | Target user agent | `ARTEX_TARGET_USER_AGENT` (applied by non-`off` noise profiles) | `egress.ProfileByName` |
+| Scanner user agent | `ARTEX_SCANNER_UA` (image wrappers for ffuf, curl, httpx, nuclei, bbot, sqlmap, wget, git) | `agent/proxyEnv` |
+| Target fingerprint | `ARTEX_TARGET_FINGERPRINT=off` disables the task-creation baseline GET; `ARTEX_FINGERPRINT_PROBES=auto\|1` controls the extra path probes | `server/target_fingerprint.go` |
+| Update / proxy-check UA | `ARTEX_UPDATE_CHECK_UA`, `ARTEX_PROXY_CHECK_UA` | `server/update_check.go`, `server/proxy_check.go` |
+| Global proxy test URL | `ARTEX_GLOBAL_PROXY_TEST_URL` (unset = api.ipify.org; empty disables) | `server/server.go` |
 | Budgets | `ARTEX_TASK_BUDGET_TOKENS` / `_TURNS`, `ARTEX_INTENT_BUDGET_TOKENS` / `_TURNS` | `agent/budget.go` |
 | Live model judge test | `ARTEX_REVIEW_LIVE_CONFIG` (opt-in integration test only) | `server/intercept_live_test.go` |
 

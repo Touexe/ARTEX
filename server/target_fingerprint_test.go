@@ -14,6 +14,9 @@ import (
 
 func TestTargetFingerprintFactAndWarningsTableDriven(t *testing.T) {
 	skipWithoutDSN(t)
+	// These cases exercise the historical console/CTF heuristic; the production
+	// default is now opt-in, so select it explicitly for this test.
+	t.Setenv("ARTEX_FINGERPRINT_PROBES", "auto")
 
 	// Cross-host redirect sink: MUST NOT be followed during target fingerprinting.
 	var otherHostHits int

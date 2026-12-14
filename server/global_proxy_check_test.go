@@ -79,3 +79,21 @@ func TestTestGlobalProxyMapsProxyAuthRequired(t *testing.T) {
 		t.Fatalf("407 should map to the fixed message: %v", out)
 	}
 }
+
+func TestTestGlobalProxyWithoutTestURLDoesNotDial(t *testing.T) {
+	old := globalProxyTestURL
+	globalProxyTestURL = ""
+	defer func() { globalProxyTestURL = old }()
+
+	s := &Server{m: &Manager{globalProxy: "http://user:s3cret@127.0.0.1:1"}}
+	rec := httptest.NewRecorder()
+	s.testGlobalProxy(rec, httptest.NewRequest("POST", "/api/settings/global-proxy/test", strings.NewReader(`{"global_proxy":"`+maskedSecret(s.m.GlobalProxy())+`"}`)))
+
+	var out map[string]any
+	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
+		t.Fatal(err)
+	}
+	if out["ok"] != false || !strings.Contains(out["error"].(string), "ARTEX_GLOBAL_PROXY_TEST_URL") {
+		t.Fatalf("empty test URL = %v", out)
+	}
+}

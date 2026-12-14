@@ -88,8 +88,14 @@ func IsForbiddenEnvName(name string) bool {
 	if u == "" {
 		return true
 	}
-	if strings.HasPrefix(u, "ARTEX_") || strings.HasPrefix(u, "PG") ||
-		strings.HasPrefix(u, "AWS_") || strings.HasPrefix(u, "GCP_") || strings.HasPrefix(u, "AZURE_") {
+	// ARTEX_ is reserved for panel-owned settings. The scanner User-Agent is the
+	// one non-secret exception: the image's tool wrappers need it in Bash, and it
+	// contains no credentials or panel paths.
+	if strings.HasPrefix(u, "ARTEX_") && u != "ARTEX_SCANNER_UA" {
+		return true
+	}
+	if strings.HasPrefix(u, "PG") || strings.HasPrefix(u, "AWS_") ||
+		strings.HasPrefix(u, "GCP_") || strings.HasPrefix(u, "AZURE_") {
 		return true
 	}
 	return strings.HasSuffix(u, "_KEY") || strings.HasSuffix(u, "_TOKEN") ||

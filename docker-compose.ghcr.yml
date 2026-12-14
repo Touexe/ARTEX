@@ -89,6 +89,13 @@ services:
       # Noise profile for target requests: off (default) | quiet | balanced | aggressive.
       ARTEX_NOISE_PROFILE: ${ARTEX_NOISE_PROFILE:-}
       ARTEX_TARGET_USER_AGENT: ${ARTEX_TARGET_USER_AGENT:-}
+      ARTEX_SCANNER_UA: ${ARTEX_SCANNER_UA:-}
+      ARTEX_TARGET_FINGERPRINT: ${ARTEX_TARGET_FINGERPRINT:-}
+      ARTEX_FINGERPRINT_PROBES: ${ARTEX_FINGERPRINT_PROBES:-}
+      ARTEX_UPDATE_CHECK_UA: ${ARTEX_UPDATE_CHECK_UA:-}
+      ARTEX_PROXY_CHECK_UA: ${ARTEX_PROXY_CHECK_UA:-}
+      # Unset keeps api.ipify.org; empty disables the third-party call.
+      ARTEX_GLOBAL_PROXY_TEST_URL: ${ARTEX_GLOBAL_PROXY_TEST_URL-https://api.ipify.org}
       # Opt-in shared browser with live view and operator take-over (Function -> Browser),
       # for CAPTCHAs, 2FA and interactive logins. Default off; see README.
       ARTEX_SHARED_BROWSER: ${ARTEX_SHARED_BROWSER:-}

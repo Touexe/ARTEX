@@ -227,6 +227,17 @@ func (w *Worker) SetGateTraffic(l GateTrafficLookup) { w.gateTraffic = l }
 // SetWebSearch selects the web_search backend for this worker (off by default).
 func (w *Worker) SetWebSearch(o WebSearchOpts) { w.webSearch = o }
 
+// scannerEnv carries ARTEX_SCANNER_UA into Bash so the image's scanner wrappers
+// can add a consistent User-Agent. Empty, control characters or a value that
+// cannot be an HTTP header leaves the wrappers on their tool defaults.
+func scannerEnv() []string {
+	ua := strings.TrimSpace(os.Getenv("ARTEX_SCANNER_UA"))
+	if ua == "" || strings.ContainsAny(ua, "\r\n\x00") {
+		return nil
+	}
+	return []string{"ARTEX_SCANNER_UA=" + ua}
+}
+
 // proxyEnv builds the Bash-subprocess env that routes child-command HTTP through
 // the egress proxy (the recording MITM when capture is on, or the global proxy
 // directly when it is off) and, only when a MITM CA is present, makes the common
@@ -236,26 +247,27 @@ func (w *Worker) SetWebSearch(o WebSearchOpts) { w.webSearch = o }
 // GIT_SSL_CAINFO→git, NODE_EXTRA_CA_CERTS→node; NODE_USE_ENV_PROXY makes Node 24+
 // honor the proxy vars. ALL_PROXY is set too so a socks5 egress proxy (which curl
 // only reads from ALL_PROXY, not HTTP(S)_PROXY) works in the capture-off path.
-// Empty proxyAddr → nil (direct, unchanged env).
-//
+// Empty proxyAddr returns only the scanner-UA entry (nil when unset), so direct
+// Bash still gets the wrapper variable.
 // With a MITM CA (capture on) the proxy URL carries the pace marker userinfo
 // (egress.MarkProxyURL): the recording proxy then paces this connection's
 // requests by the noise profile. Only Bash gets the marker; WebFetch, the http
 // custom tools and enrich keep the plain URL, since egress paces them already.
 // The global proxy (capture off) is left as configured.
 func proxyEnv(proxyAddr, caCert string) []string {
+	env := scannerEnv()
 	if proxyAddr == "" {
-		return nil
+		return env
 	}
 	if caCert != "" {
 		proxyAddr = egress.MarkProxyURL(proxyAddr)
 	}
-	env := []string{
-		"HTTP_PROXY=" + proxyAddr, "HTTPS_PROXY=" + proxyAddr,
-		"http_proxy=" + proxyAddr, "https_proxy=" + proxyAddr,
-		"ALL_PROXY=" + proxyAddr, "all_proxy=" + proxyAddr, // socks5 egress: curl reads only this
+	env = append(env,
+		"HTTP_PROXY="+proxyAddr, "HTTPS_PROXY="+proxyAddr,
+		"http_proxy="+proxyAddr, "https_proxy="+proxyAddr,
+		"ALL_PROXY="+proxyAddr, "all_proxy="+proxyAddr, // socks5 egress: curl reads only this
 		"NODE_USE_ENV_PROXY=1", // Node 24+: honor HTTP(S)_PROXY in built-in fetch/http
-	}
+	)
 	if caCert != "" {
 		env = append(env,
 			"SSL_CERT_FILE="+caCert,
@@ -357,7 +369,7 @@ func artifactSpec(dir string) string {
 	if SandboxRequired() {
 		containerNote = "; the absolute path above is the container path for shell commands only"
 	}
-	return "\n\n**Intermediate artifact output rules**: all intermediate artifacts — scripts, payloads, captured response bodies, temporary data — **must be written to this task's work directory " + dir + "** (it is your current working directory — use relative paths for shell commands and file tools" + containerNote + ") — **do NOT write to /tmp, do NOT use other absolute paths, and do NOT invent paths under /app**."
+	return "\n\n**Intermediate artifact output rules**: all intermediate artifacts — scripts, payloads, captured response bodies, temporary data — **must be written to this task's work directory " + dir + "** (it is your current working directory — use relative paths for shell commands and file tools" + containerNote + ") — **do NOT write to /tmp, do NOT use other absolute paths, and do NOT invent paths under /app**. **Never put this directory's leaf name, `pwd`, the task ID, intent ID, or session ID into a target-visible filename, URL, header, or payload; use neutral names.**"
 }
 
 // workerArtifactSpec is the worker's section [C]: its per-intent run dir is
@@ -369,7 +381,7 @@ func workerArtifactSpec(runDir string) string {
 	if SandboxRequired() {
 		containerNote = "; the absolute path above is the container path for shell commands only"
 	}
-	return "\n\n**Intermediate artifact output rules**: all intermediate artifacts — scripts, payloads, captured response bodies, temporary data — **must be written to this intent's dedicated work directory " + dir + "** (already created automatically and set as your current working directory; just write with relative paths — no manual mkdir needed" + containerNote + ") — **do NOT write to /tmp, do NOT use other absolute paths, and do NOT invent paths under /app**."
+	return "\n\n**Intermediate artifact output rules**: all intermediate artifacts — scripts, payloads, captured response bodies, temporary data — **must be written to this intent's dedicated work directory " + dir + "** (already created automatically and set as your current working directory; just write with relative paths — no manual mkdir needed" + containerNote + ") — **do NOT write to /tmp, do NOT use other absolute paths, and do NOT invent paths under /app**. **Never put this directory's leaf name, `pwd`, the task ID, intent ID, or session ID into a target-visible filename, URL, header, or payload; use neutral names.**"
 }
 
 // mainRunDirName is the run directory of a task's main agent and planner.
