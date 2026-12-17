@@ -3001,5 +3001,14 @@
   "Traffic IDs": "Trafik kimlikleri",
   "Fact IDs": "Olgu kimlikleri",
   "View the full value in Raw.": "Değerin tamamını ham görünümde inceleyin.",
-  "PoE L{level}": "PoE düzeyi {level}"
+  "PoE L{level}": "PoE düzeyi {level}",
+  "OpSec check": "OpSec check",
+  "Configuration-only audit for IP/DNS exposure and HTTP fingerprints. It reads the live settings and environment; it does not send test traffic to a target or a third party.": "Configuration-only audit for IP/DNS exposure and HTTP fingerprints. It reads the live settings and environment; it does not send test traffic to a target or a third party.",
+  "{ok} ok · {note} notes · {warn} warnings · {critical} critical · {unknown} unknown": "{ok} ok · {note} not · {warn} warnings · {critical} critical · {unknown} unknown",
+  "Not checked yet.": "Not checked yet.",
+  "Run check": "Run check",
+  "Fix": "Fix",
+  "Active probes": "Active probes",
+  "Sends requests only to the echo/DNS endpoints you configured. Use it to verify the actual egress IP, DNS resolver and IPv6 path.": "Sends requests only to the echo/DNS endpoints you configured. Use it to verify the actual egress IP, DNS resolver and IPv6 path.",
+  "Run active check": "Run active check"
 }

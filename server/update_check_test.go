@@ -11,6 +11,21 @@ func countingFetch(tag string, err error, calls *int) func(context.Context) (str
 	return func(context.Context) (string, error) { *calls++; return tag, err }
 }
 
+func TestUpdateCheckUserAgentConfigurable(t *testing.T) {
+	t.Setenv("ARTEX_UPDATE_CHECK_UA", "")
+	if got := updateCheckUserAgent(); got != defaultUpdateCheckUserAgent {
+		t.Fatalf("default UA = %q", got)
+	}
+	t.Setenv("ARTEX_UPDATE_CHECK_UA", "Mozilla/5.0 (compatible; ops)")
+	if got := updateCheckUserAgent(); got != "Mozilla/5.0 (compatible; ops)" {
+		t.Fatalf("configured UA = %q", got)
+	}
+	t.Setenv("ARTEX_UPDATE_CHECK_UA", "bad\r\nX-Injected: 1")
+	if got := updateCheckUserAgent(); got != defaultUpdateCheckUserAgent {
+		t.Fatalf("control-character UA = %q", got)
+	}
+}
+
 func TestUpdateCheckOffByDefault(t *testing.T) {
 	t.Setenv("ARTEX_UPDATE_CHECK", "")
 	if updateCheckEnabled() {

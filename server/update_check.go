@@ -18,6 +18,18 @@ import (
 const updateCheckURL = "https://api.github.com/repos/BaaRai/ARTEX/releases/latest"
 const updateCheckInterval = 24 * time.Hour
 
+const defaultUpdateCheckUserAgent = "artex-update-check"
+
+// updateCheckUserAgent is the UA the opt-in update check sends. ARTEX_UPDATE_CHECK_UA
+// lets an operator replace the identifying default; an invalid value falls back.
+func updateCheckUserAgent() string {
+	ua := strings.TrimSpace(os.Getenv("ARTEX_UPDATE_CHECK_UA"))
+	if ua == "" || strings.ContainsAny(ua, "\r\n\x00") {
+		return defaultUpdateCheckUserAgent
+	}
+	return ua
+}
+
 func updateCheckEnabled() bool {
 	switch strings.ToLower(strings.TrimSpace(os.Getenv("ARTEX_UPDATE_CHECK"))) {
 	case "1", "true", "on", "yes":
@@ -66,7 +78,7 @@ func fetchLatestRelease(ctx context.Context) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	req.Header.Set("User-Agent", "artex-update-check")
+	req.Header.Set("User-Agent", updateCheckUserAgent())
 	req.Header.Set("Accept", "application/vnd.github+json")
 	resp, err := (&http.Client{Timeout: 5 * time.Second}).Do(req)
 	if err != nil {

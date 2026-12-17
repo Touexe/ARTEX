@@ -48,6 +48,12 @@ boundary and trusted proxies. No password or token value is ever logged there.
 | Untrusted-output boundary | on by default; `ARTEX_UNTRUSTED_BOUNDARY=0\|false\|off\|no` disables it | `agent/untrusted_boundary.go` |
 | Trusted proxies for login rate limit | `ARTEX_TRUSTED_PROXIES` (comma-separated IPs/CIDRs; empty trusts none) | `server.ParseTrustedProxies` |
 | Target user agent | `ARTEX_TARGET_USER_AGENT` (applied by non-`off` noise profiles) | `egress.ProfileByName` |
+| Scanner user agent | `ARTEX_SCANNER_UA` (image wrappers for ffuf, curl, httpx, nuclei, bbot, sqlmap, wget, git) | `agent/proxyEnv` |
+| Target fingerprint | `ARTEX_TARGET_FINGERPRINT=off` disables the task-creation baseline GET; `ARTEX_FINGERPRINT_PROBES=auto\|1` controls the extra path probes | `server/target_fingerprint.go` |
+| Update / proxy-check UA | `ARTEX_UPDATE_CHECK_UA`, `ARTEX_PROXY_CHECK_UA` | `server/update_check.go`, `server/proxy_check.go` |
+| Global proxy test URL | `ARTEX_GLOBAL_PROXY_TEST_URL` (unset = api.ipify.org; empty disables) | `server/server.go` |
+| OpSec check | `GET /api/opsec` and System → Settings → OpSec check; see [opsec-check.md](opsec-check.md) | `server/opsec.go` |
+| Active OpSec probes | `POST /api/opsec/active`; configure `ARTEX_OPSEC_ECHO_URL`, `ARTEX_EXPECTED_EGRESS_IP`, `ARTEX_OPSEC_DNS_PROBE_NAME`, `ARTEX_EXPECTED_DNS_IP`, `ARTEX_OPSEC_IPV6_ECHO_URL`, `ARTEX_OPSEC_DNSBL_ZONES` | `server/opsec_active.go` |
 | Budgets | `ARTEX_TASK_BUDGET_TOKENS` / `_TURNS`, `ARTEX_INTENT_BUDGET_TOKENS` / `_TURNS` | `agent/budget.go` |
 | World model sidecar | `ARTEX_JEPA_MODE` (`off` default; `shadow`, `active`; any other value is a startup error), `ARTEX_JEPA_URL` and `ARTEX_JEPA_TOKEN` (required unless `off`; a token holding `$(` or `${` is a startup error), `ARTEX_JEPA_TIMEOUT` (`25ms`, `1ms` to `1s`), `ARTEX_JEPA_TAU_SURPRISE` (`1`) / `ARTEX_JEPA_TAU_UNCERTAIN` (`0.5`); see `docs/jepa.md` | `jepa.FromEnv` |
 | World model transition archive | `ARTEX_JEPA_RECORD` (`false` default; `true` appends to `<data dir>/jepa/transitions-YYYYMMDD.jsonl`, in every mode) | `jepa.FromEnv` |

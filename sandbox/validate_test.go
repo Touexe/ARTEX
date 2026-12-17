@@ -24,6 +24,16 @@ func TestValidateEnvRefusesReservedNames(t *testing.T) {
 	}
 }
 
+func TestScannerUserAgentEnvIsAllowed(t *testing.T) {
+	const kv = "ARTEX_SCANNER_UA=ARTEX-Assessment/1.0"
+	if err := ValidateEnv(map[string]string{"ARTEX_SCANNER_UA": "ARTEX-Assessment/1.0"}); err != nil {
+		t.Fatalf("ARTEX_SCANNER_UA refused: %v", err)
+	}
+	if got := FilterPanelEnv([]string{kv, "ARTEX_SECRET_SETTING=x", "KEEP=1"}); len(got) != 2 || got["ARTEX_SCANNER_UA"] != "ARTEX-Assessment/1.0" || got["KEEP"] != "1" {
+		t.Fatalf("FilterPanelEnv = %v", got)
+	}
+}
+
 func TestValidateExecRequestFiltersScopeEntries(t *testing.T) {
 	req := ExecRequest{Argv: []string{"true"},
 		ScopeDomains: []string{"example.com", "a.example,evil.example", "*.example.org", "a.example evil", "",

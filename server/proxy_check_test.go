@@ -499,3 +499,18 @@ func TestValidateProxyCheckURL(t *testing.T) {
 		}
 	}
 }
+
+func TestProxyCheckUserAgentConfigurable(t *testing.T) {
+	t.Setenv("ARTEX_PROXY_CHECK_UA", "")
+	if got := proxyCheckUserAgent(); got != defaultProxyCheckUserAgent {
+		t.Fatalf("default UA = %q", got)
+	}
+	t.Setenv("ARTEX_PROXY_CHECK_UA", "Mozilla/5.0 (compatible; ops)")
+	if got := proxyCheckUserAgent(); got != "Mozilla/5.0 (compatible; ops)" {
+		t.Fatalf("configured UA = %q", got)
+	}
+	t.Setenv("ARTEX_PROXY_CHECK_UA", "bad\r\nX-Injected: 1")
+	if got := proxyCheckUserAgent(); got != defaultProxyCheckUserAgent {
+		t.Fatalf("control-character UA = %q", got)
+	}
+}
